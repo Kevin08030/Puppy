@@ -75,6 +75,29 @@ Alias de columnas reconocidos: `folio`/`uuid`/`folio_fiscal`,
 solo inserta (sin dedupe por folio, mismo criterio ya aceptado para
 sellers_repo).
 
+## Reglas fundamentales de folios fiscales (confirmadas por el dueno del proyecto, 2026-12-29)
+
+Dos reglas de negocio pedidas explicitamente, implementadas en
+`app/folio_format.py` + `app/asistencia_excel.py` + `app/folios_repo.py`:
+
+1. Un folio fiscal SIEMPRE mide 36 caracteres (UUID estandar). Si no, casi
+   siempre es un espacio o digito de mas/de menos pegado por error desde el
+   Excel -- Pegaso (Estela Recepcion) da error con eso. Se valida SOLO
+   longitud, no el formato UUID completo (guiones en su lugar).
+   - En "Completar asistencia": un folio con longitud invalida NUNCA se
+     manda a buscar a Pegaso -- se marca directo en el Excel de salida
+     como "Folio invalido: <motivo>" (ver asistencia_excel.
+     folios_con_formato_invalido() + escribir_resultados()).
+   - En la carga masiva del catalogo (/folios/upload): el folio SI se
+     importa igual (no se pierde el dato), pero el mensaje de exito avisa
+     cuantos y cuales no miden 36 caracteres.
+2. "No se ha timbrado": cuando Pegaso SI encuentra el folio
+   (encontrado=True) pero no trae estatus todavia, la linea transportista
+   ya mando el CFDI pero todavia no lo timbra -- caso DISTINTO de "No
+   encontrado" (Pegaso no tiene registro del folio en absoluto). Se
+   escribe literalmente "No se ha timbrado" en Status para que el usuario
+   sepa que solo falta esperar, no investigar un folio perdido.
+
 ## Estela Recepcion: una sola sesion continua por lote (REGLA DE SESION confirmada por el dueno del proyecto)
 
 `fetch_folio_status()` recibe la lista COMPLETA de folios de un lote, abre

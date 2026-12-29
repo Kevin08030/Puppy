@@ -10,8 +10,15 @@ snapshots viejos sin borrar.
   mismo patron que `/cp/upload` (CSV/Excel, alias de columnas, modo
   reemplazar/agregar). `folios_repo.import_dataframe()` reconoce
   folio/uuid, status/estatus/estado, fecha_emision/fecha. Filas sin folio
-  se descartan. 44 tests pasando (6 nuevos). Form visible en la pestana
-  "Folios Fiscales" bajo un `<details>` igual al de Buscar CP.
+  se descartan. Form visible en la pestana "Folios Fiscales" bajo un
+  `<details>` igual al de Buscar CP.
+- **Reglas de folios fiscales (NUEVO)**: folio debe medir 36 caracteres
+  (si no, se marca "Folio invalido: ..." y NUNCA se busca en Pegaso dentro
+  de "Completar asistencia"; en la carga masiva del catalogo se importa
+  igual pero se avisa en el mensaje). Y "No se ha timbrado" quedo como
+  status distinto de "No encontrado" cuando Pegaso encuentra el folio pero
+  sin estatus/CFDI todavia. 50 tests pasando (12 nuevos en total entre las
+  dos features de esta sesion).
 - Auth con correo + password, alta de cuenta, "reclamo" de usuario existente
   por nombre. 38 tests (`uv run pytest -q`) pasando.
 - Cuenta "Chino" (`Kevin.Yael.Soto@walmart.com`, id 1) marcada como
