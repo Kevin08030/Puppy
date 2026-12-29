@@ -1,10 +1,29 @@
-# EquipoTracker -- Estado actual (snapshot 2026-12-29b)
+# EquipoTracker -- Estado actual (snapshot 2026-12-29c)
 
 Esto es una foto del momento, no una decision permanente -- actualizar la
 fecha y el contenido cada vez que cambie algo importante, no ir acumulando
 snapshots viejos sin borrar.
 
 ## Hecho y validado (con qa-kitten o pytest)
+
+- **Sync de CP via Seller Center, velocidad + confiabilidad (NUEVO,
+  2026-12-29)**: ver DECISIONS.md y GOTCHAS.md para el detalle tecnico
+  completo. Resumen: `MAX_SYNC_BATCH` sigue en 30 (sin tope hacia el
+  usuario, el textarea acepta la lista completa). Reintento automatico
+  agregado en `_process_one`. Click de cambio de cuenta ahora usa
+  `force=True`. 55 tests pasando (`uv run pytest -q`).
+- **EN CURSO (arranco 2026-12-29 ~15:20, deberia terminar 2026-12-30 por
+  la manana/mediodia si no se interrumpe)**: corrida real del dueno del
+  proyecto con 2641 seller_id en el servidor local puerto 8038, laptop
+  dejada con la tapa ABIERTA y conectada a la corriente (politica de IT de
+  Walmart impide dejarla con la tapa cerrada -- ver GOTCHAS.md). Ritmo
+  real medido: ~18-19s/seller_id, ETA total ~13-14 horas. PENDIENTE para
+  la proxima sesion: cuando el dueno reporte que termino, juntar la lista
+  de seller_id "no encontrado"/error e investigarlos uno por uno a detalle
+  (confirmado con 103139107/minlixinMX que un "no encontrado" puede en
+  realidad SI tener CP valido -- fue timing de la automatizacion, no falta
+  de dato real -- asi que no asumir que estan realmente sin CP sin
+  investigar primero).
 
 - **Carga masiva de folios fiscales (NUEVO)**: `POST /folios/upload` --
   mismo patron que `/cp/upload` (CSV/Excel, alias de columnas, modo

@@ -111,6 +111,32 @@ cuando ya paso tiempo. Una peticion NUEVA mas tarde (ej. 15 min despues) SI
 debe abrir sesion nueva, porque el portal cierra la sesion por inactividad
 entre 5 y 10 minutos. Detalle tecnico completo en GOTCHAS.md.
 
+## Sync de CP via Seller Center: bloques de 30 sin tope visible al usuario, no se reducen (2026-12-29)
+
+El usuario puede pegar TODOS los seller_id que quiera en el textarea de
+"Sincronizar con Seller Center" -- no hay limite total hacia el usuario.
+Internamente la app los sigue procesando en bloques de `MAX_SYNC_BATCH = 30`
+(un login completo por bloque). Se investigo si bajar el bloque a 6
+mejoraria la confiabilidad (un seller_id especifico fallaba seguido) y la
+conclusion fue que NO: el problema es intermitente por cuenta/momento, no
+ligado al tamano del bloque -- bloques mas chicos solo suman mas tiempo
+total (mas logins completos) sin arreglar nada. Se deja en 30.
+
+Optimizacion de velocidad aplicada el mismo dia: se quito espera
+`networkidle` redundante de 15s en dos de los tres puntos de espera del
+flujo (fin de `_switch_account` y en `_extract_fulfillment`), reemplazada
+por `SETTLE_TIMEOUT_MS = 4000` con try/except. El tercer punto --
+`page.goto(HOME_URL)` entre cada seller_id -- se dejo con `networkidle` +
+timeout completo a proposito: probado en vivo que acortarlo ahi si rompia
+el flujo (el menu de cuenta no alcanzaba a hidratarse). Se agrego un
+reintento automatico (una sola vez) en `_process_one` cuando el intento
+falla por excepcion/timeout real (no cuando es un "no encontrado" limpio).
+Resultado: de ~20-25s/seller_id a ~11-15s/seller_id en pruebas aisladas,
+~18-19s/seller_id medido en una corrida real de 2641 ids (el extra viene
+del overhead de login por bloque + reintentos reales). Una meta de 7-10s
+se evaluo y se descarto: forzarlo mas bajo subia la tasa de fallo a ~30%,
+inaceptable para una corrida de miles.
+
 ## Componentes UI reutilizables centralizados en `partials/macros.html`
 
 Para no duplicar markup/estilos entre las pantallas de Buscar CP y Folios

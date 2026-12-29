@@ -54,6 +54,46 @@ agente. Para usar el binario en la misma sesion, anteponer
 `set PATH=%PATH%;<ruta>&& <comando>` en cada llamada hasta la proxima
 sesion.
 
+## Sync de CP via Seller Center: zombie de uvicorn --reload durante un job largo (2026-12-29)
+
+Cuando hay un hilo de background corriendo (el sync de CP con Playwright,
+que tarda horas), `--reload` de uvicorn a veces deja un proceso ZOMBIE
+escuchando en el MISMO puerto ademas del nuevo -- confirmado con
+`netstat -ano` mostrando 2 PIDs LISTENING en el mismo puerto. Las
+peticiones se reparten al azar entre el viejo y el nuevo proceso, dando
+resultados inconsistentes (parece que "se congela" o pierde progreso).
+
+Fix: matar por PID explicito (`taskkill /PID <pid> /F`); si `netstat`
+sigue mostrando LISTENING con un PID que `tasklist` ya no reconoce (socket
+fantasma que Windows tarda en soltar), no perder tiempo peleando con eso --
+saltar a un puerto nuevo consecutivo y seguir. Regla operativa clave: NUNCA
+reiniciar el server ni tocar codigo mientras un sync este corriendo --
+`sync_job`/`sync_state` es un singleton en memoria del proceso, un restart
+borra el progreso del job completo.
+
+## Sync de CP: el clic de "cambiar cuenta" a veces se queda en hover (2026-12-29)
+
+En `app/seller_center_sync.py`, el clic sobre la fila de resultado en el
+modal "Cambiar cuentas" a veces NO registra -- el modal se queda abierto y
+la cuenta de arriba no cambia (confirmado con capturas: texto de cuenta
+identico antes/despues, badge "Active" visible pero sin reaccionar al
+clic). Mitigacion aplicada: `clickable.first.click(force=True)` en vez de
+`.click()` normal (bypassa los checks de "actionability" de Playwright).
+Ayuda mas no resuelve al 100% -- es intermitente y no esta ligado al
+tamano del lote ni a cuantas cuentas se han cambiado antes en la misma
+sesion (se investigo esa teoria y no se sostuvo: el mismo seller_id fallo
+en la misma posicion relativa en corridas de distinto tamano).
+
+## Sync de CP: laptop corporativa de Walmart no deja desactivar suspension al cerrar tapa
+
+`powercfg /setacvalueindex ... LIDACTION 0` (poner "no hacer nada" al
+cerrar la tapa) responde "Hay una configuracion de invalidacion de
+directiva de grupo para esta combinacion" -- IT fuerza la suspension al
+cerrar tapa via Group Policy, no se puede ni se debe evadir localmente. Si
+se necesita dejar un job largo (sync de CP, horas) corriendo desatendido,
+la laptop debe quedarse con la TAPA ABIERTA y conectada a la corriente; no
+hay forma de que siga corriendo con la tapa cerrada en este equipo.
+
 ## `bcrypt` no se puede instalar via el proxy interno de Walmart (para este proyecto)
 
 Se intento usar `bcrypt` para hashear contraseñas y fallo por el proxy de
