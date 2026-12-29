@@ -55,6 +55,26 @@ simple -- sin importar/exportar folios todavia (ver STATE.md), eso se
 agrega en un paso siguiente una vez que se defina como van a llegar los
 datos (carga manual, archivo, consulta a un servicio externo, etc.).
 
+## Carga masiva de folios fiscales: mismo patron que el upload de CP
+
+`folios_repo.import_dataframe()` es un port casi directo de
+`sellers_repo.import_dataframe()` (alias de columnas normalizados,
+modo reemplazar/agregar, mismo endpoint shape `POST /folios/upload`) --
+se evito inventar una segunda forma de subir CSV/Excel cuando ya existia
+una que funciona bien (DRY). Diferencia clave encontrada y corregida:
+`pd.to_datetime(...).dt.date` deja `NaT` (no `None`) en filas sin fecha, y
+SQLAlchemy/SQLite no sabe bindear `NaT` -- tumba la sesion completa al
+hacer flush (`PendingRollbackError` hasta en la siguiente query del mismo
+request). Se arreglo convirtiendo explicitamente `NaT -> None` antes de
+armar los objetos `FolioFiscal`. Si se porta este patron a una tabla
+nueva con columnas de fecha, replicar esa conversion explicita.
+
+Alias de columnas reconocidos: `folio`/`uuid`/`folio_fiscal`,
+`status`/`estatus`/`estado`, `fecha_emision`/`fecha`. Igual que sellers_repo,
+`modo=reemplazar` borra toda la tabla antes de insertar; `modo=agregar`
+solo inserta (sin dedupe por folio, mismo criterio ya aceptado para
+sellers_repo).
+
 ## Estela Recepcion: una sola sesion continua por lote (REGLA DE SESION confirmada por el dueno del proyecto)
 
 `fetch_folio_status()` recibe la lista COMPLETA de folios de un lote, abre

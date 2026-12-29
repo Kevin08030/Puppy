@@ -1,4 +1,4 @@
-# EquipoTracker -- Estado actual (snapshot 2026-12-29)
+# EquipoTracker -- Estado actual (snapshot 2026-12-29b)
 
 Esto es una foto del momento, no una decision permanente -- actualizar la
 fecha y el contenido cada vez que cambie algo importante, no ir acumulando
@@ -6,6 +6,12 @@ snapshots viejos sin borrar.
 
 ## Hecho y validado (con qa-kitten o pytest)
 
+- **Carga masiva de folios fiscales (NUEVO)**: `POST /folios/upload` --
+  mismo patron que `/cp/upload` (CSV/Excel, alias de columnas, modo
+  reemplazar/agregar). `folios_repo.import_dataframe()` reconoce
+  folio/uuid, status/estatus/estado, fecha_emision/fecha. Filas sin folio
+  se descartan. 44 tests pasando (6 nuevos). Form visible en la pestana
+  "Folios Fiscales" bajo un `<details>` igual al de Buscar CP.
 - Auth con correo + password, alta de cuenta, "reclamo" de usuario existente
   por nombre. 38 tests (`uv run pytest -q`) pasando.
 - Cuenta "Chino" (`Kevin.Yael.Soto@walmart.com`, id 1) marcada como
@@ -26,14 +32,14 @@ snapshots viejos sin borrar.
 
 ## Pendiente / ideas para siguiente paso
 
-- **Carga masiva de folios fiscales**: la tabla `FolioFiscal` esta vacia
-  hoy (0 folios). No existe todavia un flujo de "cargar folios" (CSV/Excel
-  o alguna fuente) -- es un pendiente explicito desde que se creo
-  `folios_repo.py`. El buscador de folios funciona, solo no tiene que
-  buscar.
 - Decidir si `require_admin()` se usa para algo concreto (borrar proyectos,
   gestionar usuarios) o se queda disponible sin usar por ahora.
 - Validar visualmente con qa-kitten el flujo completo de "Completar
   asistencia desde Estela Recepcion" de principio a fin con un Excel real
   (hasta ahora solo se valido por render directo de plantilla + Jinja, no
   con el navegador real, porque requiere login manual en el portal).
+- Nota menor: el docstring de `tests/test_folios.py` (previo a este cambio)
+  decia que el dashboard "ya no muestra el buscador generico de folios" --
+  eso estaba desactualizado, el HTML SI lo incluye (confirmado leyendo
+  `dashboard.html` directamente). El codigo manda; si alguien vuelve a ver
+  esa frase en el repo, ignorarla.
