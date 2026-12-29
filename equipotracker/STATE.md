@@ -59,26 +59,53 @@ snapshots viejos sin borrar.
 ## Pendiente / ideas para siguiente paso
 
 - **NUEVO apartado pedido (2026-12-29, AUN NO IMPLEMENTAR -- solo
-  especificado, el dueno del proyecto estaba ocupado cargando CPs nuevos
-  cuando lo pidio)**: tercer flujo de Folios Fiscales, 100% basado en
-  archivo Excel, SIN Playwright/portal:
-  - El Excel trae folios fiscales + una columna de "boton" rojo/verde.
-  - Verde = folio ya pagado (no hace falta sacar nada mas de esa fila).
-  - Rojo = folio NO pagado todavia -- para ESTOS SI se debe jalar una
-    columna de "fecha de pago" (la fecha programada/esperada).
-  - Un folio que se busca pero no aparece en el Excel -> marcar algo como
-    "No se ve aun" (texto exacto a decidir, el dueno dejo la redaccion
-    abierta: "como tu creas que sea mas conveniente").
-  - Preguntas abiertas antes de codear (pendientes de confirmar con el
-    dueno del proyecto): como se distingue rojo/verde en el archivo real
-    (color de relleno de celda, texto en la columna, imagen/icono
-    insertado, o dos columnas tipo checkbox) -- idealmente pedir un
-    archivo de ejemplo real; nombre/alias exacto de la columna "fecha de
-    pago"; si el usuario sube un archivo cada vez (como asistencia) o hay
-    un "maestro" fijo; si se busca una LISTA de folios contra ese Excel
-    (como asistencia: tu lista + el maestro) o el Excel ya trae los folios
-    de interes y solo hay que parsearlo entero; en que parte de la UI vive
-    (nueva tarjeta en la pestana Folios Fiscales, nombre por definir).
+  especificado y platicado en el chat, el dueno del proyecto estaba
+  ocupado cargando CPs nuevos en otra sesion cuando lo pidio; dijo
+  explicitamente "guarda todo en tu cerebro para manana")**: tercer flujo
+  de Folios Fiscales, pero cruzando contra un archivo de **SAP** (no
+  contra Pegaso/Estela Recepcion, sin Playwright para este flujo):
+
+  - **Dos apartados/inputs separados** en la tarjeta nueva:
+    1. Subir el **archivo de SAP** (trae folios + columna de icono
+       insertado rojo/verde + columna "fecha de pago" + columna "fecha de
+       contabilizacion").
+    2. Subir el **archivo de asistencia** (mismo tipo de archivo que ya se
+       usa en "Completar asistencia desde Estela Recepcion" -- columna
+       UUID/folio fiscal).
+  - **Proceso**: cruzar los folios de la asistencia contra el archivo de
+    SAP, y devolver la asistencia RELLENADA (mismo espiritu que el flujo
+    de Estela: subes, proceso, descargas el mismo archivo completado).
+  - **Regla del icono verde**: folio ya pagado -- no hace falta sacar nada
+    mas de esa fila (no se jala fecha de pago ni de contabilizacion).
+  - **Regla del icono rojo**: folio NO pagado todavia -- para ESTOS SI se
+    debe jalar la columna "fecha de pago" (el dueno confirmo que la
+    columna se llama literalmente "fecha de pago", sin alias raros).
+  - **Columna extra importante**: "fecha de contabilizacion" -- tambien
+    hay que jalarla (el dueno no especifico aun si aplica solo a rojo,
+    solo a verde, o a ambos -- PREGUNTAR antes de implementar).
+  - **Folio que no aparece en el archivo de SAP** -> marcar algo como
+    "No se ve aun" (redaccion exacta abierta, el dueno dijo "como tu creas
+    que sea mas conveniente" -- mismo espiritu que "No encontrado"/"No se
+    ha timbrado" del flujo de Estela).
+  - **CLAVE TECNICA -- el icono es una IMAGEN INSERTADA en la celda**, NO
+    color de relleno ni texto ni data bar/icon-set de Excel (confirmado
+    explicitamente por el dueno: "es un icono insertado"). openpyxl por
+    defecto NO lee imagenes ancladas a celdas de forma trivial -- hay que
+    investigar como extraer a que fila/celda esta anclada cada imagen
+    (openpyxl expone `ws._images` con `.anchor` que normalmente trae la
+    celda ancla, pero conviene confirmarlo con el archivo real antes de
+    asumir nada). **El dueno va a mandar imagenes/capturas de ejemplo del
+    archivo real -- ESO llega en la proxima sesion, úsalo antes de
+    escribir una sola linea de parsing de este archivo.**
+  - Preguntas que quedaron respondidas: es un archivo que el USUARIO sube
+    cada vez (no hay maestro fijo en disco); la columna "fecha de pago" se
+    llama tal cual.
+  - Preguntas que siguen abiertas: nombre de la tarjeta/UI para este
+    tercer flujo (sugerido por mi: "Completar asistencia desde SAP", pero
+    sin confirmar); si "fecha de contabilizacion" aplica a ambos casos
+    (rojo y verde) o solo a uno; como se ve exactamente la columna del
+    icono en la hoja real (nombre de columna, si hay una fila de
+    encabezados variable como en el Excel de asistencia o es fija).
 - Decidir si `require_admin()` se usa para algo concreto (borrar proyectos,
   gestionar usuarios) o se queda disponible sin usar por ahora.
 - Validar visualmente con qa-kitten el flujo completo de "Completar
