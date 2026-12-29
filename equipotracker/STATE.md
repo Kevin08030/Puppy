@@ -39,6 +39,27 @@ snapshots viejos sin borrar.
 
 ## Pendiente / ideas para siguiente paso
 
+- **NUEVO apartado pedido (2026-12-29, AUN NO IMPLEMENTAR -- solo
+  especificado, el dueno del proyecto estaba ocupado cargando CPs nuevos
+  cuando lo pidio)**: tercer flujo de Folios Fiscales, 100% basado en
+  archivo Excel, SIN Playwright/portal:
+  - El Excel trae folios fiscales + una columna de "boton" rojo/verde.
+  - Verde = folio ya pagado (no hace falta sacar nada mas de esa fila).
+  - Rojo = folio NO pagado todavia -- para ESTOS SI se debe jalar una
+    columna de "fecha de pago" (la fecha programada/esperada).
+  - Un folio que se busca pero no aparece en el Excel -> marcar algo como
+    "No se ve aun" (texto exacto a decidir, el dueno dejo la redaccion
+    abierta: "como tu creas que sea mas conveniente").
+  - Preguntas abiertas antes de codear (pendientes de confirmar con el
+    dueno del proyecto): como se distingue rojo/verde en el archivo real
+    (color de relleno de celda, texto en la columna, imagen/icono
+    insertado, o dos columnas tipo checkbox) -- idealmente pedir un
+    archivo de ejemplo real; nombre/alias exacto de la columna "fecha de
+    pago"; si el usuario sube un archivo cada vez (como asistencia) o hay
+    un "maestro" fijo; si se busca una LISTA de folios contra ese Excel
+    (como asistencia: tu lista + el maestro) o el Excel ya trae los folios
+    de interes y solo hay que parsearlo entero; en que parte de la UI vive
+    (nueva tarjeta en la pestana Folios Fiscales, nombre por definir).
 - Decidir si `require_admin()` se usa para algo concreto (borrar proyectos,
   gestionar usuarios) o se queda disponible sin usar por ahora.
 - Validar visualmente con qa-kitten el flujo completo de "Completar
