@@ -1,0 +1,91 @@
+# EquipoTracker -- Decisiones de diseno
+
+Orden cronologico aproximado. Si una decision se revierte o cambia, edita
+la entrada en vez de dejar las dos contradictorias.
+
+## Auth: de "sin password" a correo + password
+
+Version original: sin password, el equipo era chico y confiable, elegias tu
+nombre de una lista. Se migro a correo + contrasena (PBKDF2-HMAC-SHA256,
+libreria estandar -- no se pudo instalar `bcrypt` por el proxy de paquetes
+de Walmart, y para este caso no hace falta: sin salt-rounds configurables
+pero con salt aleatorio por usuario, suficiente para una app interna chica).
+
+- `User` gano columnas `email` (unico) y `password_hash`, nullable para no
+  romper usuarios ya existentes.
+- Migracion automatica en `database.py`: si la base ya existia, le agrega
+  las columnas nuevas sola al arrancar.
+- Alta de cuenta nueva (`/login/new`) "reclama" un usuario existente por
+  nombre si ya tenia tareas asignadas, en vez de duplicarlo.
+- Se agrego un flag `is_admin` en `User` + `require_admin()` en `deps.py`,
+  listo para proteger rutas especificas en el futuro (borrar proyectos,
+  gestionar usuarios) -- hoy no se usa en ninguna ruta todavia.
+
+## Buscador de CP: sin password aparte
+
+La app original (`seller_cp_finder`) tenia su propio login usuario+password
+con roles de admin, separado del de EquipoTracker. Se decidio NO traer eso:
+quien ya entro a EquipoTracker puede usar todo el buscador de CP, incluido
+lanzar sincronizaciones contra Seller Center. Un solo login que recordar.
+
+## Drag-and-drop simple y robusto
+
+En vez de calcular diffs de posicion, cada movimiento en el tablero
+resincroniza el orden completo de las 4 columnas en una sola llamada
+(`POST /projects/{id}/reorder`). Mas facil de razonar, mas dificil que se
+desincronice.
+
+## HTMX OOB swaps para el modal de tareas
+
+Al editar o borrar una tarea, el modal se cierra y la tarjeta del tablero
+se actualiza en la misma respuesta, sin JS custom mas alla de inicializar
+SortableJS.
+
+## Sincronizar corre en un hilo de Python, no en un job queue
+
+Herramienta interna de un puñado de personas, no un sistema multiusuario de
+verdad -- una cola de jobs (Celery, RQ, etc.) seria sobre-ingenieria (YAGNI).
+`sync_state.py` (CP) y `asistencia_job.py` (Folios) son singletons globales
+a proposito, mismo patron en los dos.
+
+## Folios Fiscales: apartado nuevo e independiente del buscador de CP
+
+Otra tabla (`FolioFiscal`), otro dominio de datos. A proposito se mantiene
+simple -- sin importar/exportar folios todavia (ver STATE.md), eso se
+agrega en un paso siguiente una vez que se defina como van a llegar los
+datos (carga manual, archivo, consulta a un servicio externo, etc.).
+
+## Estela Recepcion: una sola sesion continua por lote (REGLA DE SESION confirmada por el dueno del proyecto)
+
+`fetch_folio_status()` recibe la lista COMPLETA de folios de un lote, abre
+el navegador UNA vez, el usuario inicia sesion UNA vez, y se buscan TODOS
+los folios de ese lote en la misma sesion/pagina sin cerrar nada entre
+folio y folio -- el navegador solo se cierra al terminar el lote entero.
+
+Esto ya se probo exhaustivamente y es el diseno CORRECTO, no "optimizar"
+reutilizando sesiones entre peticiones separadas ni evitar el login nuevo
+cuando ya paso tiempo. Una peticion NUEVA mas tarde (ej. 15 min despues) SI
+debe abrir sesion nueva, porque el portal cierra la sesion por inactividad
+entre 5 y 10 minutos. Detalle tecnico completo en GOTCHAS.md.
+
+## Componentes UI reutilizables centralizados en `partials/macros.html`
+
+Para no duplicar markup/estilos entre las pantallas de Buscar CP y Folios
+Fiscales (que comparten varios patrones: boton de descarga, indicador de
+carga):
+
+- `download_button(url, label, done_label, compact, aria_label, input_id)`:
+  boton de descarga animado (checkbox + CSS, CSS vive una sola vez en
+  `base.html`).
+- `hamster_loader(indicator_id, label="Buscando...", size="6px", as_htmx_indicator=true)`:
+  animacion de hamster corriendo en una rueda (From Uiverse.io by Nawsome),
+  usado como indicador de carga en 4 lugares: buscador de CP, buscador de
+  folios, "Sincronizar con Seller Center", "Completar asistencia desde
+  Estela Recepcion".
+  - `as_htmx_indicator=true` (default): el div lleva clase `htmx-indicator`,
+    para usarse con `hx-indicator` en un input/textarea -- htmx lo
+    muestra/oculta solo mientras dura la peticion, sin JS extra.
+  - `as_htmx_indicator=false`: sin esa clase, para usarse dentro de un
+    bloque ya condicionado por Jinja (`{% if job.status == "running" %}`)
+    que se refresca por polling -- con `htmx-indicator` parpadearia en
+    cada poll en vez de quedarse visible todo el proceso.
